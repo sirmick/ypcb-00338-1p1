@@ -4,11 +4,16 @@ The YPCB-00338-1P1 is a surplus datacenter accelerator card: a Kintex-7 **XC7K48
 **DDR3** channels (2 GiB each, with ECC), **PCIe x8**, a BPI flash, sold cheaply as the "Inspur
 XC7K480T development board". This repository gets it working with **open tools only**: yosys,
 nextpnr-xilinx and prjxray (the [openXC7](https://github.com/openXC7) flow), with no Vivado-built
-bitstreams. Every claim here was measured on a real card.
+bitstreams. The results table records hardware runs.
 
 There is no public schematic; the pin map comes from
 [TiferKing](https://github.com/TiferKing/ypcb_00338_1p1_hack) and others, credited in
 [references/](references/README.md).
+
+## New experiments
+
+- [Build the pinned one-core Linux project](https://github.com/sirmick/ypcb-riscv-linux) with UberDDR3 and a PCIe console.
+- [Read calibration counters and diagnose Gen2 x8 training](CONTROLS.md). Includes the internal VREF speed limit and our failed high-rate runs.
 
 ## What works
 

@@ -1,0 +1,29 @@
+"""Check the assembled feature input of either experimental control."""
+from pathlib import Path
+import re
+import sys
+
+
+def verify(mode, lines):
+    pull = {l for l in lines if l.startswith("LIOB33_SING_X0Y150.IOB_Y0.PULLTYPE.")}
+    if pull != {"LIOB33_SING_X0Y150.IOB_Y0.PULLTYPE.PULLUP"}:
+        raise ValueError("missing or conflicting AC24 pull")
+    if mode == "pcie-x8":
+        for key, expected in [("QPLL_CFG", 0x0680181), ("QPLL_FBDIV", 0b0101110000)]:
+            found = re.findall(r"^(GTX_COMMON_\w+)\.GTXE2_COMMON\." + key +
+                               r"\[\d+:0\] = \d+'b([01]+)$", "\n".join(lines), re.M)
+            if len(found) != 2 or len({tile for tile, _ in found}) != 2 or any(
+                    int(bits, 2) != expected for _, bits in found):
+                raise ValueError(f"check nextpnr QPLL support for {key}")
+        if sum(l.endswith(".GTXE2_COMMON_GTGREFCLK.GTXE2_CLK0_2") for l in lines) != 1:
+            raise ValueError("missing cross-quad reference")
+    elif mode == "uberddr3-full":
+        refs = {line for line in lines if ".VREF." in line}
+        if refs != {f"HCLK_IOI3_X1Y{y}.VREF.V_750_MV" for y in (26, 78, 130)}:
+            raise ValueError("expected 750 mV internal VREF on channel A only")
+    else:
+        raise ValueError(mode)
+
+
+if __name__ == "__main__":
+    verify(sys.argv[1], Path(sys.argv[2]).read_text().splitlines())

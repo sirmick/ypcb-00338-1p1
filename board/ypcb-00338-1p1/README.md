@@ -63,7 +63,7 @@ says so outright); the pin map below was reverse-engineered by
 DDR3 on this card, the facts that matter (details in [designs/uberddr3](../../designs/uberddr3/) and
 the [log](LOG.md)):
 
-- **The DDR3 banks need internal VREF.** Without it nothing calibrates; nextpnr sets 0.675 V on its
+- **Our open build needed internal VREF. See the [800 MT/s limit](../../CONTROLS.md).** Without it nothing calibrates; nextpnr sets 0.675 V on its
   own, and 0.75 V behaves the same. (Vivado's MIG uses the board's external VREF; our input buffers
   differ from its, which may be why.)
 - **No ODELAY (HR banks), so no write leveling.** CK reaches the nine chips one after another
@@ -96,7 +96,7 @@ uses banks 11–13 and channel 1 banks 16–18, SSTL15 at 1.5 V (package file:
 | PCIe SMBus SCL / SDA | R26 / R27 | nothing answers on it (FeSens) |
 | PCIe PERST# | Y26 | |
 | PCIe ref clock | J8 / J7 | 100 MHz from the slot |
-| PCIe lanes 0..7 TX p | F2 H2 K2 M2 N4 P2 T2 U4 | RX p: H6 J4 K6 L4 M6 P6 R4 T6 (lane 6 RX n is E3) |
+| PCIe lanes 0..7 TX p | F2 H2 K2 M2 N4 P2 T2 U4 | RX p: H6 J4 K6 L4 M6 P6 R4 T6 (lane 6 RX n is R3) |
 | BPI flash | A1–A25, DQ0–15, WE# T34, OE# T33, CE# V30, ADV# M31 | banks 14/15; full list in the LiteX platform |
 | DDR3 ch0 / ch1 | banks 11–13 / 16–18 | full lists: [ypcb003381p1.xdc](ypcb003381p1.xdc), [MEMORY_CH0.ucf](MEMORY_CH0.ucf), [MEMORY_CH1.ucf](MEMORY_CH1.ucf), LiteX platform |
 

@@ -52,6 +52,9 @@ grep -E "Max frequency" "$out/$top.nextpnr.log" | sort -u | sed 's/^Info: */   /
 BOARD_FASM=${BOARD_FASM-$here/board/ypcb-00338-1p1/board.fasm}   # BOARD_FASM= to build without it
 if [[ -n $BOARD_FASM ]]; then grep -hv '^#' "$BOARD_FASM" | cat $top.fasm - > $top.board.fasm
 else cp $top.fasm $top.board.fasm; fi
+case ${dir##*/} in
+    pcie-x8|uberddr3-full) python3 "$here/tools/check-control.py" "${dir##*/}" "$top.board.fasm" ;;
+esac
 STEP=fasm2frames step frames sh -c "fasm2frames --part $PART --db-root $DB $top.board.fasm > $top.frames"
 STEP=bit      step bit     xc7frames2bit --part_file "$DB/$PART/part.yaml" --part_name $PART \
                                 --frm_file $top.frames --output_file $top.bit
