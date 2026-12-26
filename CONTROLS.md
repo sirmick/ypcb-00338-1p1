@@ -44,7 +44,13 @@ using the same GTX shell, Gen2 x4 passed BAR0 register checks. Four x8
 runs showed both QPLLs locked, all eight TX/RX reset-done flags and
 RXCHANISALIGNED = 0x7f both before and after rescan. Moving the bonding
 master and delaying endpoint reset release did not change that result.
-Lane 7 is the next place to measure. This does not prove a bad transceiver.
+A subsequent per-lane trace showed RXBUFSTATUS 101 (elastic buffer
+underflow) on lane 7 even with the link capped at Gen1. Replacing the
+two width fields with x4 on that Gen2 trace design gave two successful
+enumerations, with 65,536 extra scratch-register round trips on the
+second load. This neither establishes x8 operation nor proves a bad
+transceiver. Use PCIE_WIDTH=4 to try the same width limit with the
+upstream CSR example. This leaves the eight physical lanes instantiated.
 The contributor's cold-boot DMA measurement is a different experiment.
 
 ## Reproduce
@@ -67,6 +73,7 @@ settings, unexpected bank VREF or a conflicting AC24 pull before assembly.
 
 ```sh
 BUILD=build-667 DDR3_SPEED=667 FREQ=83.333 tools/xc7-build.sh designs/uberddr3-full ypcb_00338_1p1_ddr3
+PCIE_WIDTH=4 BUILD=build-x4 FREQ=250 SYNTH_ARGS=-nosrl tools/xc7-build.sh designs/pcie-x8 pcie_7x_top_aximm_ypcb_480t_x8
 BUILD=build-x8 FREQ=250 SYNTH_ARGS=-nosrl tools/xc7-build.sh designs/pcie-x8 pcie_7x_top_aximm_ypcb_480t_x8
 ```
 

@@ -63,6 +63,13 @@ def prepare(project, destination):
             constraints += f"create_clock -period {ns:.3f} [get_nets {net}]\n"
     else:
         top = "pcie_7x_top_aximm_ypcb_480t_x8.v"
+        width = int(os.environ.get("PCIE_WIDTH", "8"))
+        if width not in (4, 8):
+            raise ValueError("PCIE_WIDTH must be 4 or 8")
+        for field in ("LINK_CAP_MAX_LINK_WIDTH", "LTSSM_MAX_LINK_WIDTH"):
+            files[top], n = re.subn(r"(\." + field + r"\s*\()6'h08\)", rf"\g<1>6'h0{width})", files[top])
+            if n != 1:
+                raise ValueError(field)
         for port in ("txresetdone", "rxresetdone", "rxchanisaligned"):
             files[top], n = re.subn(r"\.dbg_" + port + r"\s*\(\)", f".dbg_{port}({port})", files[top])
             if n != 1:
