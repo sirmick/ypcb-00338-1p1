@@ -13,7 +13,16 @@ There is no public schematic; the pin map comes from
 ## New experiments
 
 - [Build the pinned one-core Linux project](https://github.com/sirmick/ypcb-riscv-linux) with UberDDR3 and a PCIe console.
-- [Read calibration counters and diagnose Gen2 x8 training](CONTROLS.md). Includes the internal VREF speed limit and our failed high-rate runs.
+- [Read calibration counters and diagnose Gen2 x8 training](CONTROLS.md). Includes the internal VREF limit, failed runs and the alignment experiment below.
+
+### DDR3 training update
+
+On one SK hynix card, a conditional seven-beat correction let the
+standalone channel A UberDDR3 self-test finish at **800 and 1066 MT/s**.
+The original fallback failed again when we switched it back on the
+same route. [Compare the two settings](CONTROLS.md#seven-beat-experiment).
+This covers eight data lanes without ECC. **1066 with internal VREF is
+experimental.** Keep 667 for the dual-channel baseline and Linux.
 
 ## What works
 

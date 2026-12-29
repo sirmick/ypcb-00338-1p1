@@ -22,7 +22,7 @@ The board's SSTL15 settings select the DDR3 row. A working 1066 design
 using a different PHY or external VREF cannot establish that our open
 design will run at that rate.
 
-The new [channel A demo](designs/uberddr3-full/prebuild.py) combines
+The original [channel A demo](designs/uberddr3-full/prebuild.py) combines
 [PHY #47](https://github.com/AngeloJacobo/UberDDR3/pull/47),
 [controller #48](https://github.com/AngeloJacobo/UberDDR3/pull/48) and
 [demo #49](https://github.com/AngeloJacobo/UberDDR3/pull/49). Eight byte
@@ -33,6 +33,76 @@ correct comparisons and zero incorrect per load. One load retried calibration.
 phase over 0°, 11.25°, 22.5°, 33.75° and 45°, none completed cleanly.
 The 0° trial reached BIST and counted errors. The others retried write
 alignment. A stopped or retrying test with zero comparisons is a failure.
+
+## Seven-beat experiment
+
+Thanks to [haomjc for the updated controls](https://github.com/sirmick/ypcb-00338-1p1/issues/1#issuecomment-8111700738).
+We compared two variants of the same channel A demo with the half-cycle
+write DQS shift enabled. The [new pins](tools/shifted.lock) use PHY
+c015f1ed, controller 250d7ab3 and demo 734c82e4. The PLL controller
+phase was 33.75° and DQ was 90°.
+
+The expected first word starts with `c1 51 ad d0` in beat order. Lane 0
+returned `00 00 00 00 00 00 00 c1` at 800 and `51 ad d0 8c 29 77 91 c1`
+at 1066. The search moves two bytes at a time and misses the prefix
+starting in byte seven. That observation alone cannot tell us which
+side of the interface introduced the offset.
+
+* **A** uses the existing eight-beat fallback.
+* **B** tries seven beats when the last byte is `c1` on the first
+  exhausted search. Otherwise it keeps the original behavior. The byte
+  selects the next trial. Full-word validation and BIST still have to pass.
+
+On one Celestica Rev 3.3 card with SK hynix memory we used a diagnostic
+build with a runtime switch. Each row is a single placement. We restarted
+calibration four times without reloading the FPGA.
+
+| Rate | Seed | Original | Adjusted | Adjusted | Original |
+|---|---:|---|---|---|---|
+| 800 MT/s | 3 | fail | pass | pass | fail |
+| 1066 MT/s | 1 | fail | pass | pass | fail |
+| 1066 MT/s | 2 | fail | pass | pass | fail |
+
+Every failure retried at state 14, lane 0, before BIST. Each pass reached
+state 23 with 33,554,431 correct comparisons, zero wrong and no retry.
+Separate adjusted images also passed three volatile loads per rate. The
+Micron card still needs the same comparison. These results cover one
+channel without ECC. They establish neither a Linux boot at these speeds
+nor operation within the published MIG limit at 1066.
+
+### Try the public control
+
+The public build selects the variant at generation time. It keeps USER1
+read-only. Separate builds can change placement. The diagnostic switch
+used for the table is absent. Use fresh directories and compare the
+generated controller files before building.
+
+```sh
+for mode in shifted advance7; do
+    DDR3_SPEED=800 DDR3_TRAINING=$mode python3 designs/uberddr3-full/prebuild.py build/$mode
+done
+python3 -B -m unittest discover -s tools
+diff -u build/shifted/gen_ddr3_controller.v build/advance7/gen_ddr3_controller.v
+```
+
+Expect a single changed assignment in the diff. Omitting DDR3_TRAINING
+keeps the original [pins](tools/controls.lock) and 667 default.
+The public variants passed Yosys hierarchy checks at both speeds with
+Yosys 0.72+ (792a22c39). The lab builds used nextpnr fbefa69e with
+[openXC7 #373](https://github.com/openXC7/nextpnr/pull/373) and Kintex
+timing data. Check that your own router supports the clock paths.
+The feature check rejects IOI_IMUX routes into serializer clocks.
+Inspect the routing and clock reports too. Require 100 MHz for the
+800 controller and 133.33 MHz at 1066.
+
+```sh
+DDR3_TRAINING=advance7 DDR3_SPEED=800 BUILD=build-advance7-800 FREQ=100 \
+  tools/xc7-build.sh designs/uberddr3-full ypcb_00338_1p1_ddr3
+```
+
+After BIST finishes, `python3 tools/control.py ddr` requires six stable
+successful samples and exits nonzero on incomplete or failed BIST.
+These are six observations of one test. Loading this demo overwrites RAM.
 
 ## PCIe
 
@@ -52,6 +122,12 @@ second load. This neither establishes x8 operation nor proves a bad
 transceiver. Use PCIE_WIDTH=4 to try the same width limit with the
 upstream CSR example. This leaves the eight physical lanes instantiated.
 The contributor's cold-boot DMA measurement is a different experiment.
+
+A later trial with pcie_7x #6 at 9d27a73b reached a Gen2 x8 BAR
+on one load and completed 36 scratch round trips. The subsequent
+configuration read returned ffff and the link degraded. We count that
+load as a failure. Other loads negotiated x4 or failed enumeration.
+The public PCIe control remains pinned to its previous revision.
 
 ## Reproduce
 

@@ -24,6 +24,8 @@ def verify(mode, lines):
         if sum(l.endswith(".GTXE2_COMMON_GTGREFCLK.GTXE2_CLK0_2") for l in lines) != 1:
             raise ValueError("missing cross-quad reference")
     elif mode == "uberddr3-full":
+        if any(re.search(r"\.IOI_(?!.*DYNCLK)[^.]*CLK[^.]*\.IOI_IMUX", line) for line in lines):
+            raise ValueError("fabric route to a serializer clock, check nextpnr #373")
         refs = {line for line in lines if ".VREF." in line}
         if refs != {f"HCLK_IOI3_X1Y{y}.VREF.V_750_MV" for y in (26, 78, 130)}:
             raise ValueError("expected 750 mV internal VREF on channel A only")

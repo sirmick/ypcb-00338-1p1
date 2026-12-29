@@ -7,8 +7,8 @@ import subprocess
 import sys
 
 
-def sources(project):
-    for line in Path(__file__).with_name("controls.lock").read_text().splitlines():
+def sources(project, lock="controls.lock"):
+    for line in Path(__file__).with_name(lock).read_text().splitlines():
         repo, rev, path, expected = line.split()
         if repo.split("/")[1] != project:
             continue
@@ -43,11 +43,31 @@ def prepare(project, destination):
     out.mkdir(parents=True, exist_ok=True)
     if any(out.glob("gen_*")):
         raise ValueError("Use a fresh BUILD directory")
-    files = dict(sources(project))
+    training = os.environ.get("DDR3_TRAINING", "legacy") if project == "UberDDR3" else "legacy"
+    if training not in ("legacy", "shifted", "advance7"):
+        raise ValueError("DDR3_TRAINING must be legacy, shifted or advance7")
+    files = dict(sources(project, "controls.lock" if training == "legacy" else "shifted.lock"))
     if project == "UberDDR3":
         speed = int(os.environ.get("DDR3_SPEED", "667"))
         period = {667: 12, 800: 10, 1066: 7.5}[speed]
         top = "ypcb_00338_1p1_ddr3.v"
+        if training != "legacy":
+            if speed not in (800, 1066):
+                raise ValueError("Shifted DQS requires DDR3_SPEED=800 or 1066")
+            files[top] = "`define UBERDDR3_WRITE_DQS_180\n" + files[top]
+        if training == "advance7":
+            # One extra candidate at the first exhausted alignment search.
+            # The controller still rewrites and checks the complete training word.
+            rtl = files["ddr3_controller.v"]
+            old = "data_start_index[lane] <= 1;"
+            if rtl.count(old) != 1 or "9177298cd0ad51c1" not in rtl:
+                raise ValueError("unrecognized alignment fallback or training pattern")
+            begin = rtl.index("if(start_index_check == 48)begin", rtl.index("CHECK_STARTING_DATA: if(prep_done[3])"))
+            branch = rtl.index("if(!lane_write_dq_late[lane])", begin)
+            if not branch < rtl.index(old) < rtl.index("lane_write_dq_late[lane] <= 1'b1;", branch):
+                raise ValueError("unexpected alignment branch")
+            files["ddr3_controller.v"] = rtl.replace(old,
+                "data_start_index[lane] <= read_lane_data[63:56] == 8'hc1 ? 7'd8 : 7'd1;")
         for name in ("ddr3_controller.v", "ddr3_top.v"):
             files[name], n = re.subn(r"output\s+wire\s*\[31:0\]\s+o_debug1,", "output wire [95:0] o_debug1,", files[name])
             if n != 1:
@@ -93,10 +113,17 @@ create_clock -period 2.000 [get_nets pcie_7x_x8_i.PIPE_USERCLK1_IN]
         (out / ("gen_" + name)).write_text(text)
 
 
+def bist_passed(samples):
+    # The top exposes the two 32-bit comparison counters above the status word.
+    expected = (33554431 << 64) | ((0x60 | 23) << 32) | 0x55424552
+    return len(samples) == 6 and all(value == expected for _, value in samples)
+
+
 if __name__ == "__main__":
     from jtagdr import read_dr
     name = sys.argv[1]
-    for t, v in read_dr({"pcie": 96, "ddr": 128}[name], count=6, gap_ms=500):
+    samples = list(read_dr({"pcie": 96, "ddr": 128}[name], count=6, gap_ms=500))
+    for t, v in samples:
         if v & 0xffffffff != {"pcie": 0x50434938, "ddr": 0x55424552}[name]:
             sys.exit("unexpected USER1 image")
         x = v >> 32
@@ -105,3 +132,5 @@ if __name__ == "__main__":
         else:
             print(t, f"qpll={x&3:x} ltssm={x>>2&63:02x} gt={x>>8&31} link={x>>16&65535:04x} "
                      f"cpll={x>>32&255:02x} tx={x>>40&255:02x} rx={x>>48&255:02x} aligned={x>>56:02x}")
+    if name == "ddr" and not bist_passed(samples):
+        sys.exit("DDR BIST incomplete or failed. Check state and comparison counts across all samples.")
