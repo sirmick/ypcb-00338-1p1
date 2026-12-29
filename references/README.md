@@ -6,8 +6,9 @@ part). Re-fetch from the URLs if the copies are missing.
 
 **There is no public schematic.** The pin map was reverse-engineered by TiferKing (JTAG-driven GPIO
 probing) and ne5532 (desoldering the DDR3). Card identity: Baidu product family `SCH-001-003` (also
-"DU-PCB-001-003", the "Baidu 2015 board"), built by Inspur (ours, YPCB) and Celestica (YZCA sibling,
-"fully identical in connections" per the reseller).
+"DU-PCB-001-003", the "Baidu 2015 board"), sold under Inspur and Celestica descriptions.
+The reseller described the connections as identical. Our [two specimens](../board/ypcb-00338-1p1/CARDS.md)
+share working images, but the YZCA label alone does not identify the assembler.
 
 ## Most useful
 

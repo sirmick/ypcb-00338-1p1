@@ -1,11 +1,11 @@
 # YPCB-00338-1P1 (Kintex-7 XC7K480T PCIe card)
 
 A surplus datacenter FPGA accelerator, sold cheaply as "Inspur XC7K480T development board",
-"YZCA-00338" or "00338-P1". Ours lives in host [dino](../../hosts/README.md). We drive it with the
+"YZCA-00338" or "00338-P1". We tested [two assemblies with different DDR3 packages](CARDS.md). We use the
 [open toolchain](../../tools/openxc7.md) over [JTAG](../../tools/jtag.md); the day-to-day commands
 are in [`fpga`](../../README.md#the-fpga-command).
 
-What happened when is in [LOG.md](LOG.md); this page is the current truth. Facts we measured on our
+What happened when is in [LOG.md](LOG.md); this page is the current truth. Facts we measured on the original
 card are marked **(measured)**; facts from other people are linked to their source.
 
 ## The rules
@@ -23,11 +23,11 @@ card are marked **(measured)**; facts from other people are linked to their sour
 | FPGA | XC7K480T-2FFG1156 (U3), IDCODE `0x23751093` = rev 2 **(measured)** |
 | Configuration | Master BPI x16, M[2:0] = 010 **(measured, STAT MODE=2)**; JTAG on J1 |
 | Flash | Micron MT28GU512 BPI NOR, 64 MiB, x16 (U4) |
-| Memory | Two 72-bit DDR3 channels (64 data + 8 ECC), 2 GB each, 9× MT41K256M8 per channel |
-| Host link | PCIe x8 (Gen2 proven by others), ref clock 100 MHz from the slot |
+| Memory | Two 72-bit DDR3 channels (64 data + 8 ECC), 2 GiB payload each, nine packages per channel. [Micron and SK hynix examples](CARDS.md) |
+| Host link | PCIe x8, 100 MHz slot reference. [Gen2 x8 BAR tests on both cards](CARDS.md#same-images-on-both-cards) |
 | Clocks | 50 MHz on AA28 **(measured)**; 200 MHz LVDS on AH27/AH28 and G25/G26 (DDR references) |
 | User I/O | 3 LEDs, LM73 temperature sensor, PCIe SMBus, reset button |
-| Identity | Baidu product ID `SCH-001-003` (the string is in our flash); built by Inspur, a Celestica sibling exists |
+| Identity | Original card labelled `YZCA-00338…`, second card labelled Celestica Rev 3.3. Both associated with `SCH-001-003` |
 
 Board photo: [ypcb003381p1_image.jpg](ypcb003381p1_image.jpg). Reference designators (from
 [ne5532's teardown](https://www.cnblogs.com/ne5532/articles/18534334)):
@@ -109,8 +109,10 @@ fan tach pins are undocumented anywhere.
 
 Standard Xilinx 2×7 order: odd pins 1–13 GND; 2 VREF, 4 TMS, 6 TCK, 8 TDO, 10 TDI, 12 nc, 14 SRST
 ([TiferKing's pinout image](https://www.tiferking.cn/wp-content/uploads/2024/12/jtag_hs3_pinout.png)).
-Our Digilent JTAG-HS3 works on it. The Celestica sibling has a 2 mm header; ours looks like 0.1",
-not confirmed. With FT232H cables the chain shows the FPGA alone; a Xilinx Platform Cable USB II
+Our Digilent JTAG-HS3 worked on the original card. Earlier notes reported a 2 mm header on
+a Celestica board and estimated 0.1 inch on the original. Check your connector before choosing
+an adapter. We have not verified both pitches. With FT232H cables the chain shows the FPGA
+alone. A Xilinx Platform Cable USB II
 reportedly also shows a phantom `0x10931093` device.
 
 ## AC24, the board reset pin

@@ -7,6 +7,8 @@ passed source verification and Yosys hierarchy checks. Hardware observations
 below come from related lab builds with additional telemetry. They do not
 qualify a fresh route.
 
+See [the two cards side by side](board/ypcb-00338-1p1/CARDS.md) for package markings and matched tests.
+
 ## Memory rate
 
 [TiferKing's board inspection](https://www.tiferking.cn/index.php/2024/12/19/650/)

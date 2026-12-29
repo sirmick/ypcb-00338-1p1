@@ -10,6 +10,8 @@ There is no public schematic; the pin map comes from
 [TiferKing](https://github.com/TiferKing/ypcb_00338_1p1_hack) and others, credited in
 [references/](references/README.md).
 
+[Identify the Micron and SK hynix cards](board/ypcb-00338-1p1/CARDS.md) and compare DDR3 and PCIe results from the same five images.
+
 ## New experiments
 
 - [Build the pinned one-core Linux project](https://github.com/sirmick/ypcb-riscv-linux) with UberDDR3 and a PCIe console.
