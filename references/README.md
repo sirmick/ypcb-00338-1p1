@@ -31,6 +31,7 @@ share working images, but the YZCA label alone does not identify the assembler.
 | [openXC7 demo-projects blinky-ypcb003381p1](https://github.com/openXC7/demo-projects/tree/main/blinky-ypcb003381p1) (no AC24 handling: see [UPSTREAM](../UPSTREAM.md)) | `openXC7_demo-projects_*` |
 | [regymm/pcie_7x](https://github.com/regymm/pcie_7x) `pcie_7x_ypcb_k480t.xdc` (open-toolchain PCIe) | `regymm_*` |
 | [UberDDR3 ypcb_00338_1p1 example](https://github.com/AngeloJacobo/UberDDR3/tree/main/example_demo/ypcb_00338_1p1) (calibration under openXC7: issue #44) | `AngeloJacobo_*` |
+| [haomjc/openxc7-compute-socket](https://github.com/haomjc/openxc7-compute-socket) (MIT / Apache-2.0): pluggable openXC7 Compute Socket v1/v2 for YPCB-00338-1P1 (PCIe Gen2 x8 + 32-entry DMA descriptor queue, dual-channel 72-bit ECC DDR3-1066 via UberDDR3, pure-PCIe BPI x16 MultiBoot/fallback, and live-silicon-verified 256× DSP48E1 16×16 systolic MXU at 218.63 MHz) | `–` |
 | [openFPGALoader bpiOverJtag constraints](https://github.com/trabucayre/openFPGALoader/blob/master/spiOverJtag/constr_xc7k_ffg1156.xdc), [boards.yml](https://github.com/trabucayre/openFPGALoader/blob/master/doc/boards.yml) | `trabucayre_*` |
 | [ruidongwu's XDMA x8 project](https://www.cnblogs.com/ruidongwu/p/18564807) (PERST inverter note) | `ruidongwu_*` |
 
